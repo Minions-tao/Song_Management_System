@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歌曲管理系统</title>
+    <!-- 使用国内CDN -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/theme-chalk/index.css">
+    <style>
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-box {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .search-box .el-input {
+            max-width: 400px;
+        }
+        .search-box .el-button {
+            margin-left: 8px;
+        }
+        .song-table {
+            margin-top: 20px;
+        }
+        .dialog-form {
+            margin-top: 20px;
+        }
+        /* 添加一些美化样式 */
+        body {
+            background-color: #f5f7fa;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        .header h1 {
+            color: #409EFF;
+            font-size: 28px;
+        }
+        .search-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .query-section, .update-section {
+            padding: 20px;
+        }
+
+        .update-section .el-card {
+            margin-top: 20px;
+        }
+
+        .update-section .el-form-item {
+            margin-bottom: 20px;
+        }
+
+        .update-section pre {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+            overflow-x: auto;
+        }
+        
+        /* 高级搜索样式 */
+        .search-box .el-card {
+            border: 1px solid #e6ebf5;
+        }
+        
+        .search-box .el-tag {
+            margin: 2px;
+        }
+        
+        .search-box .el-input-number {
+            width: 100%;
+        }
+        
+        .search-box .el-form-item {
+            margin-bottom: 15px;
+        }
+        
+        /* 高级搜索表单优化 */
+        .search-box .el-form {
+            margin: 0;
+        }
+        
+        .search-box .el-form-item__label {
+            font-weight: 500;
+            color: #606266;
+        }
+        
+        .search-box .el-select {
+            width: 100%;
+        }
+        
+        .search-box .el-card__body {
+            padding: 20px;
+        }
+        
+        /* 搜索结果统计样式 */
+        .search-stats {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #409eff;
+        }
+        
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .search-box {
+                padding: 15px;
+            }
+            
+            .search-box .el-form-item {
+                margin-bottom: 18px;
+            }
+            
+            .search-box .el-form-item__label {
+                font-size: 14px;
+            }
+            
+            .search-box .el-card__header {
+                padding: 15px;
+            }
+            
+            .search-box .el-card__body {
+                padding: 15px;
+            }
+        }
+        
+        /* 按钮组间距 */
+        .search-box .el-button + .el-button {
+            margin-left: 0;
+        }
+        
+        /* 高级搜索弹窗样式 */
+        .advanced-search-dialog .el-dialog {
+            border-radius: 8px;
+        }
+        
+        .advanced-search-dialog .el-form-item {
+            margin-bottom: 20px;
+        }
+        
+        .advanced-search-dialog .el-input-number {
+            width: 100%;
+        }
+        
+        .advanced-search-dialog .el-select {
+            width: 100%;
+        }
+        
+        /* 搜索说明样式 */
+        .search-tips {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border: 1px solid #e1e6f0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .search-tips ul {
+            margin: 8px 0;
+            padding-left: 18px;
+        }
+        
+        .search-tips li {
+            margin-bottom: 5px;
+            color: #606266;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>歌曲管理系统</h1>
+            </div>
+            
+            <!-- 主要导航选项卡 -->
+            <el-tabs v-model="activeTab" type="card" @tab-click="handleTabClick">
+                <el-tab-pane label="歌曲管理" name="songs">
+                    <div class="search-box">
+                        <!-- 搜索框和按钮区域 -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div style="flex: 1; max-width: 400px;">
+                                <el-input
+                                    v-model="searchQuery"
+                                    placeholder="搜索歌曲..."
+                                    prefix-icon="el-icon-search"
+                                    @input="handleSearch"
+                                    size="medium">
+                                </el-input>
+                            </div>
+                            <div style="margin-left: 20px;">
+                                <el-button 
+                                    type="primary" 
+                                    icon="el-icon-plus" 
+                                    @click="showAddDialog"
+                                    size="medium">
+                                    添加歌曲
+                                </el-button>
+                                <el-button 
+                                    type="success" 
+                                    icon="el-icon-search" 
+                                    @click="showAdvancedSearchDialog"
+                                    size="medium"
+                                    style="margin-left: 10px;">
+                                    高级搜索
+                                </el-button>
+                                <el-button 
+                                    v-if="isAdvancedSearchActive || searchQuery"
+                                    type="info" 
+                                    icon="el-icon-refresh-left" 
+                                    @click="resetToNormalView"
+                                    size="medium"
+                                    style="margin-left: 10px;">
+                                    显示全部
+                                </el-button>
+                            </div>
+                        </div>
+                        
+                        <!-- 搜索结果统计 -->
+                        <div v-if="searchResultStats" style="margin-top: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <el-tag type="info" size="small">
+                                    找到 {{ searchResultStats.count }} 首歌曲
+                                    <span v-if="searchResultStats.search_params.keyword">
+                                        | 关键词: {{ searchResultStats.search_params.keyword }}
+                                    </span>
+                                    <span v-if="searchResultStats.search_params.genre">
+                                        | 类型: {{ searchResultStats.search_params.genre }}
+                                    </span>
+                                    <span v-if="searchResultStats.search_params.year_from || searchResultStats.search_params.year_to">
+                                        | 年份: {{ searchResultStats.search_params.year_from || '不限' }} - {{ searchResultStats.search_params.year_to || '不限' }}
+                                    </span>
+                                </el-tag>
+                                <el-button 
+                                    type="text" 
+                                    size="mini" 
+                                    icon="el-icon-refresh-left"
+                                    @click="resetToNormalView"
+                                    style="color: #909399;">
+                                    重置显示全部
+                                </el-button>
+                            </div>
+                        </div>
+                    </div>
+                </el-tab-pane>
+                
+                <el-tab-pane label="专项查询" name="queries">
+                    <div class="query-section">
+                        <el-row :gutter="20">
+                            <el-col :span="8">
+                                <el-select v-model="selectedQueryType" placeholder="选择查询类型" style="width: 100%" @change="onQueryTypeChange">
+                                    <el-option
+                                        v-for="query in queryTypes"
+                                        :key="query.id"
+                                        :label="query.name"
+                                        :value="query.id">
+                                        <span style="float: left">{{ query.name }}</span>
+                                        <span style="float: right; color: #8492a6; font-size: 13px">{{ query.description }}</span>
+                                    </el-option>
+                                </el-select>
+                            </el-col>
+                            <el-col :span="8" v-if="currentQuery">
+                                <el-input
+                                    v-model="queryParams"
+                                    :placeholder="getQueryPlaceholder()"
+                                    prefix-icon="el-icon-edit">
+                                </el-input>
+                            </el-col>
+                            <el-col :span="4" v-if="currentQuery">
+                                <el-button type="primary" icon="el-icon-search" @click="executeQuery">执行查询</el-button>
+                            </el-col>
+                        </el-row>
+                        
+                        <!-- 查询结果展示 -->
+                        <div v-if="queryResults.length > 0" style="margin-top: 20px;">
+                            <h3>查询结果 ({{ queryResults.length }} 条)</h3>
+                            <el-table :data="queryResults" border stripe>
+                                <el-table-column 
+                                    v-for="column in queryColumns" 
+                                    :key="column.prop" 
+                                    :prop="column.prop" 
+                                    :label="column.label"
+                                    :width="column.width">
+                                </el-table-column>
+                            </el-table>
+                        </div>
+                        
+                        <!-- 查询说明 -->
+                        <div v-if="currentQuery" style="margin-top: 20px;">
+                            <el-alert
+                                :title="currentQuery.name"
+                                :description="currentQuery.description"
+                                type="info"
+                                show-icon
+                                :closable="false">
+                            </el-alert>
+                        </div>
+                    </div>
+                </el-tab-pane>
+                
+                <el-tab-pane label="数据更新" name="updates">
+                    <div class="update-section">
+                        <!-- 创建歌单功能 -->
+                        <el-card style="margin-bottom: 20px;">
+                            <div slot="header">
+                                <span>创建新歌单</span>
+                            </div>
+                            <el-row :gutter="20">
+                                <el-col :span="8">
+                                    <el-input v-model="newPlaylistName" placeholder="请输入歌单名称" clearable></el-input>
+                                </el-col>
+                                <el-col :span="4">
+                                    
+                                </el-col>
+                                <el-col :span="4">
+                                    <el-button type="success" icon="el-icon-plus" @click="createPlaylist" :loading="createPlaylistLoading">创建歌单</el-button>
+                                </el-col>
+                            </el-row>
+                        </el-card>
+                        
+                        <!-- 数据更新操作选择 -->
+                        <el-row :gutter="20">
+                            <el-col :span="8">
+                                <el-select v-model="selectedUpdateType" placeholder="选择更新操作" style="width: 100%" @change="onUpdateTypeChange">
+                                    <el-option
+                                        v-for="update in updateTypes"
+                                        :key="update.id"
+                                        :label="update.name"
+                                        :value="update.id">
+                                        <span style="float: left">{{ update.name }}</span>
+                                        <span style="float: right; color: #8492a6; font-size: 13px">{{ update.description }}</span>
+                                    </el-option>
+                                </el-select>
+                            </el-col>
+                        </el-row>
+                        
+                        <!-- 数据更新操作表单 -->
+                        <div v-if="currentUpdate" style="margin-top: 20px;">
+                            <el-card>
+                                <div slot="header">
+                                    <span>{{ currentUpdate.name }}</span>
+                                </div>
+                                
+                                <!-- 歌单操作表单 -->
+                                <div v-if="currentUpdate.id.includes('playlist')">
+                                    <el-form :model="updateForm" label-width="120px">
+                                        <el-form-item label="歌单">
+                                            <el-select v-model="updateForm.playlist_id" placeholder="选择歌单" style="width: 100%">
+                                                <el-option
+                                                    v-for="playlist in playlists"
+                                                    :key="playlist.playlist_id"
+                                                    :label="playlist.playlist_name"
+                                                    :value="playlist.playlist_id">
+                                                    <span style="float: left">{{ playlist.playlist_name }}</span>
+                                                    <span style="float: right; color: #8492a6; font-size: 13px">{{ playlist.song_count }} 首歌曲</span>
+                                                </el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                        <el-form-item label="歌曲名称">
+                                            <el-input v-model="updateForm.song_name" placeholder="请输入歌曲名称（例如：告白气球）"></el-input>
+                                        </el-form-item>
+                                    </el-form>
+                                </div>
+                                
+                                <!-- 添加歌手表单 -->
+                                <div v-if="currentUpdate.id === 'add-artist'">
+                                    <el-form :model="updateForm" label-width="120px">
+                                        <el-form-item label="歌手名称" required>
+                                            <el-input v-model="updateForm.artist_name" placeholder="请输入歌手名称"></el-input>
+                                        </el-form-item>
+                                        <el-form-item label="出生日期">
+                                            <el-date-picker
+                                                v-model="updateForm.birth_date"
+                                                type="date"
+                                                placeholder="选择出生日期"
+                                                value-format="yyyy-MM-dd"
+                                                style="width: 100%">
+                                            </el-date-picker>
+                                        </el-form-item>
+                                        <el-form-item label="性别">
+                                            <el-radio-group v-model="updateForm.gender">
+                                                <el-radio label="男">男</el-radio>
+                                                <el-radio label="女">女</el-radio>
+                                                <el-radio label="其他">其他</el-radio>
+                                            </el-radio-group>
+                                        </el-form-item>
+                                        <el-form-item label="国籍">
+                                            <el-input v-model="updateForm.nationality" placeholder="请输入国籍"></el-input>
+                                        </el-form-item>
+                                        <el-form-item label="出道年份">
+                                            <el-input-number 
+                                                v-model="updateForm.debut_year" 
+                                                :min="1900" 
+                                                :max="new Date().getFullYear()"
+                                                placeholder="请输入出道年份"
+                                                style="width: 100%">
+                                            </el-input-number>
+                                        </el-form-item>
+                                        <el-form-item label="个人简介">
+                                            <el-input 
+                                                type="textarea" 
+                                                v-model="updateForm.description" 
+                                                placeholder="请输入歌手简介"
+                                                :rows="3">
+                                            </el-input>
+                                        </el-form-item>
+
+                                        
+                                        <el-form-item>
+                                            <el-alert
+                                                title="提示"
+                                                description="歌手ID将由系统自动生成，格式为A001、A002等。添加成功后将返回生成的歌手ID。"
+                                                type="info"
+                                                show-icon
+                                                :closable="false">
+                                            </el-alert>
+                                        </el-form-item>
+                                    </el-form>
+                                </div>
+
+                                <!-- 删除歌手表单 -->
+                                <div v-if="currentUpdate.id === 'delete-artist'">
+                                    <el-form :model="updateForm" label-width="120px">
+                                        <el-form-item label="歌手名称">
+                                            <el-input 
+                                                v-model="updateForm.artist_name" 
+                                                placeholder="请输入歌手名称"
+                                                @blur="searchArtistsByName">
+                                            </el-input>
+                                        </el-form-item>
+                                        
+                                        <!-- 显示搜索到的同名歌手列表 -->
+                                        <el-form-item v-if="searchedArtists.length > 0" label="选择歌手">
+                                            <el-radio-group v-model="updateForm.artist_id" v-if="searchedArtists.length > 1">
+                                                <div v-for="artist in searchedArtists" :key="artist.artist_id" style="margin-bottom: 10px;">
+                                                    <el-radio :label="artist.artist_id">
+                                                        <div style="display: inline-block; margin-left: 10px;">
+                                                            <strong>{{ artist.artist_name }}</strong> (ID: {{ artist.artist_id }})
+                                                            <br>
+                                                            <span style="color: #909399; font-size: 12px;">
+                                                                {{ artist.gender }} | {{ artist.nationality || '未知' }} | 
+                                                                出道: {{ artist.debut_year || '未知' }} | 
+                                                                歌曲: {{ artist.song_count }} 首
+                                                            </span>
+                                                            <br>
+                                                            <span style="color: #909399; font-size: 12px;">
+                                                                {{ artist.description || '暂无简介' }}
+                                                            </span>
+                                                        </div>
+                                                    </el-radio>
+                                                </div>
+                                            </el-radio-group>
+                                            
+                                            <!-- 如果只有一个歌手，自动选中 -->
+                                            <div v-else-if="searchedArtists.length === 1">
+                                                <el-card shadow="hover" style="margin-bottom: 10px;">
+                                                    <div>
+                                                        <strong>{{ searchedArtists[0].artist_name }}</strong> (ID: {{ searchedArtists[0].artist_id }})
+                                                        <br>
+                                                        <span style="color: #909399; font-size: 12px;">
+                                                            {{ searchedArtists[0].gender }} | {{ searchedArtists[0].nationality || '未知' }} | 
+                                                            出道: {{ searchedArtists[0].debut_year || '未知' }} | 
+                                                            歌曲: {{ searchedArtists[0].song_count }} 首
+                                                        </span>
+                                                        <br>
+                                                        <span style="color: #909399; font-size: 12px;">
+                                                            {{ searchedArtists[0].description || '暂无简介' }}
+                                                        </span>
+                                                    </div>
+                                                </el-card>
+                                            </div>
+                                        </el-form-item>
+                                        
+                                        <el-form-item>
+                                            <el-alert
+                                                title="重要提示"
+                                                description="删除歌手是危险操作，系统将会级联删除该歌手的所有歌曲及相关数据。此操作不可逆，请谨慎操作！"
+                                                type="error"
+                                                show-icon
+                                                :closable="false">
+                                            </el-alert>
+                                        </el-form-item>
+                                    </el-form>
+                                </div>
+                                
+                                <div style="margin-top: 20px;">
+                                    <el-button 
+                                        :type="getUpdateButtonType()" 
+                                        :icon="getUpdateButtonIcon()"
+                                        @click="executeUpdate"
+                                        :loading="updateLoading">
+                                        {{ getUpdateButtonText() }}
+                                    </el-button>
+                                    <el-button @click="resetUpdateForm">重置</el-button>
+                                </div>
+                            </el-card>
+                        </div>
+                        
+                        <!-- 操作结果显示 -->
+                        <div v-if="updateResult" style="margin-top: 20px;">
+                            <el-alert
+                                :title="updateResult.success ? '操作成功' : '操作失败'"
+                                :description="updateResult.message"
+                                :type="updateResult.success ? 'success' : 'error'"
+                                show-icon
+                                :closable="false">
+                            </el-alert>
+                            <div v-if="updateResult.details" style="margin-top: 10px;">
+                                <el-card>
+                                    <div slot="header">操作详情</div>
+                                    <pre>{{ JSON.stringify(updateResult.details, null, 2) }}</pre>
+                                </el-card>
+                            </div>
+                        </div>
+                        
+                        <!-- 操作说明 -->
+                        <div v-if="currentUpdate" style="margin-top: 20px;">
+                            <el-alert
+                                :title="`SQL操作: ${currentUpdate.method}`"
+                                :description="currentUpdate.description"
+                                type="info"
+                                show-icon
+                                :closable="false">
+                            </el-alert>
+                        </div>
+                    </div>
+                </el-tab-pane>
+                
+                <el-tab-pane label="播放顺序" name="play-order">
+                    <div class="play-order-section">
+                        <!-- 播放会话管理 -->
+                        <el-card style="margin-bottom: 20px;">
+                            <div slot="header">
+                                <span>播放会话管理</span>
+                            </div>
+                            
+                            <!-- 创建播放会话 -->
+                            <el-row :gutter="20" style="margin-bottom: 20px;">
+                                <el-col :span="6">
+                                    <el-select v-model="playOrderForm.playlist_id" placeholder="选择歌单" style="width: 100%">
+                                        <el-option
+                                            v-for="playlist in playlists"
+                                            :key="playlist.playlist_id"
+                                            :label="playlist.playlist_name"
+                                            :value="playlist.playlist_id">
+                                            <span style="float: left">{{ playlist.playlist_name }}</span>
+                                            <span style="float: right; color: #8492a6; font-size: 13px">{{ playlist.song_count }} 首歌曲</span>
+                                        </el-option>
+                                    </el-select>
+                                </el-col>
+                                <el-col :span="6">
+                                    <el-input v-model="playOrderForm.session_name" placeholder="输入会话名称" clearable></el-input>
+                                </el-col>
+                                <el-col :span="4">
+                                    <el-button type="primary" icon="el-icon-plus" @click="createPlaySession" :loading="playOrderLoading">
+                                        创建播放会话
+                                    </el-button>
+                                </el-col>
+                            </el-row>
+                            
+                            <!-- 播放会话列表 -->
+                            <div v-if="playSessions.length > 0">
+                                <h4 style="margin-bottom: 15px;">播放会话列表 ({{ playSessions.length }} 个)</h4>
+                                <el-table :data="playSessions" border stripe size="medium">
+                                    <el-table-column prop="play_session_id" label="会话ID" width="200"></el-table-column>
+                                    <el-table-column prop="playlist_id" label="关联歌单" width="120"></el-table-column>
+                                    <el-table-column prop="song_count" label="歌曲数量" width="100" align="center"></el-table-column>
+                                    <el-table-column prop="session_start" label="开始时间" width="150"></el-table-column>
+                                    <el-table-column prop="duration_minutes" label="时长(分钟)" width="100" align="center"></el-table-column>
+                                    <el-table-column label="操作" width="200">
+                                        <template slot-scope="scope">
+                                            <el-button size="mini" type="primary" @click="viewRecursivePlaylist(scope.row.play_session_id)">
+                                                递归查询
+                                            </el-button>
+                                            <el-button size="mini" type="success" @click="viewPlaySessionDetails(scope.row.play_session_id)">
+                                                详情
+                                            </el-button>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+                            </div>
+                            <div v-else style="text-align: center; padding: 40px; color: #909399;">
+                                <i class="el-icon-warning-outline" style="font-size: 48px; margin-bottom: 10px;"></i>
+                                <p>暂无播放会话，请先创建一个播放会话</p>
+                            </div>
+                        </el-card>
+                        
+                        <!-- 递归查询结果展示 -->
+                        <el-card v-if="currentPlaylist && currentPlaylist.length > 0" style="margin-bottom: 20px;">
+                            <div slot="header">
+                                <span>递归播放列表 - {{ currentSessionId }}</span>
+                                <el-tag type="info" style="margin-left: 10px;">共 {{ currentPlaylist.length }} 首歌曲</el-tag>
+                            </div>
+                            <el-table :data="currentPlaylist" border stripe>
+                                <el-table-column prop="播放序号" label="播放序号" width="100" align="center">
+                                    <template slot-scope="scope">
+                                        <el-tag size="small" type="primary">{{ scope.row['播放序号'] }}</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="歌曲ID" label="歌曲ID" width="120"></el-table-column>
+                                <el-table-column prop="歌曲名称" label="歌曲名称" width="200"></el-table-column>
+                                <el-table-column prop="歌手姓名" label="歌手姓名" width="150"></el-table-column>
+                                <el-table-column prop="所属歌单" label="所属歌单" width="150"></el-table-column>
+                                <el-table-column prop="播放路径" label="播放路径" min-width="300">
+                                    <template slot-scope="scope">
+                                        <el-tooltip placement="top" :content="scope.row['播放路径']">
+                                            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                {{ scope.row['播放路径'] }}
+                                            </div>
+                                        </el-tooltip>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </el-card>
+                        
+                        <!-- 播放会话详情 -->
+                        <el-card v-if="playSessionDetails && playSessionDetails.length > 0" style="margin-bottom: 20px;">
+                            <div slot="header">
+                                <span>播放会话详情 - {{ currentSessionId }}</span>
+                                <el-tag type="success" style="margin-left: 10px;">链表结构</el-tag>
+                            </div>
+                            <el-table :data="playSessionDetails" border stripe>
+                                <el-table-column prop="song_id" label="当前歌曲" width="120"></el-table-column>
+                                <el-table-column prop="song_name" label="歌曲名称" width="180"></el-table-column>
+                                <el-table-column prop="artist_name" label="歌手" width="120"></el-table-column>
+                                <el-table-column prop="prev_song_id" label="上一首ID" width="120">
+                                    <template slot-scope="scope">
+                                        <span v-if="scope.row.prev_song_id">{{ scope.row.prev_song_id }}</span>
+                                        <el-tag v-else size="mini" type="info">开始</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="prev_song_name" label="上一首歌曲" width="150"></el-table-column>
+                                <el-table-column prop="next_song_id" label="下一首ID" width="120">
+                                    <template slot-scope="scope">
+                                        <span v-if="scope.row.next_song_id">{{ scope.row.next_song_id }}</span>
+                                        <el-tag v-else size="mini" type="warning">结束</el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="next_song_name" label="下一首歌曲" width="150"></el-table-column>
+                                <el-table-column prop="created_at" label="创建时间" width="150"></el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                </el-tab-pane>
+            </el-tabs>
+
+            <!-- 歌曲管理表格 -->
+            <div v-if="activeTab === 'songs'">
+                <!-- 状态指示器 -->
+                <div v-if="isAdvancedSearchActive || searchQuery" style="margin-bottom: 10px; padding: 10px; background-color: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 4px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <i class="el-icon-info" style="color: #0369a1; margin-right: 5px;"></i>
+                            <span style="color: #1e40af; font-weight: 500;">
+                                当前显示模式：
+                                <span v-if="isAdvancedSearchActive">高级搜索结果</span>
+                                <span v-else-if="searchQuery">普通搜索: "{{ searchQuery }}"</span>
+                            </span>
+                        </div>
+                        <el-button 
+                            type="text" 
+                            size="small" 
+                            icon="el-icon-close"
+                            @click="resetToNormalView"
+                            style="color: #6b7280;">
+                            退出搜索模式
+                        </el-button>
+                    </div>
+                </div>
+                
+                <el-table
+                    :data="filteredSongs"
+                    class="song-table"
+                    v-loading="loading"
+                    stripe
+                    border>
+                    <el-table-column prop="song_id" label="歌曲ID" width="120"></el-table-column>
+                    <el-table-column prop="song_name" label="歌曲名称" width="200"></el-table-column>
+                    <el-table-column prop="artist_name" label="艺术家" width="150"></el-table-column>
+                    <el-table-column prop="album" label="专辑" width="150"></el-table-column>
+                    <el-table-column prop="release_date" label="发行日期" width="120"></el-table-column>
+                    <el-table-column prop="duration" label="时长" width="100">
+                        <template slot-scope="scope">
+                            {{ formatDuration(scope.row.duration) }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="genre" label="类型" width="120"></el-table-column>
+                    <!-- 高级搜索时显示播放量 -->
+                    <el-table-column 
+                        v-if="isAdvancedSearchActive && searchResultStats"
+                        prop="play_count" 
+                        label="播放量" 
+                        width="120"
+                        sortable>
+                        <template slot-scope="scope">
+                            <el-tag 
+                                :type="scope.row.play_count >= 1000000 ? 'danger' : scope.row.play_count >= 100000 ? 'warning' : 'info'"
+                                size="small">
+                                {{ formatPlayCount(scope.row.play_count) }}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="200" fixed="right">
+                        <template slot-scope="scope">
+                            <el-button
+                                size="mini"
+                                type="primary"
+                                icon="el-icon-edit"
+                                @click="handleEdit(scope.row)">编辑</el-button>
+                            <el-button
+                                size="mini"
+                                type="danger"
+                                icon="el-icon-delete"
+                                @click="handleDelete(scope.row)">删除</el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+
+            <!-- 添加/编辑歌曲对话框 -->
+            <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="50%">
+                <el-form :model="songForm" ref="songForm" label-width="100px" :rules="rules">
+                    <el-form-item label="歌曲名称" prop="song_name">
+                        <el-input v-model="songForm.song_name"></el-input>
+                    </el-form-item>
+                    <el-form-item label="艺术家" prop="artist_id">
+                        <el-select v-model="songForm.artist_id" placeholder="请选择歌手" style="width: 100%">
+                            <el-option 
+                                v-for="artist in artists" 
+                                :key="artist.artist_id" 
+                                :label="artist.artist_name" 
+                                :value="artist.artist_id">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="专辑">
+                        <el-input v-model="songForm.album"></el-input>
+                    </el-form-item>
+                    <el-form-item label="发行日期">
+                        <el-date-picker
+                            v-model="songForm.release_date"
+                            type="date"
+                            placeholder="选择日期"
+                            value-format="yyyy-MM-dd">
+                        </el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="时长(秒)">
+                        <el-input-number v-model="songForm.duration" :min="0"></el-input-number>
+                    </el-form-item>
+                    <el-form-item label="类型">
+                        <el-select v-model="songForm.genre" placeholder="请选择">
+                            <el-option label="流行" value="流行"></el-option>
+                            <el-option label="摇滚" value="摇滚"></el-option>
+                            <el-option label="民谣" value="民谣"></el-option>
+                            <el-option label="电子" value="电子"></el-option>
+                            <el-option label="古典" value="古典"></el-option>
+                            <el-option label="爵士" value="爵士"></el-option>
+                            <el-option label="说唱" value="说唱"></el-option>
+                            <el-option label="中国风" value="中国风"></el-option>
+                        </el-select>
+                    </el-form-item>
+                </el-form>
+                <div slot="footer" class="dialog-footer">
+                    <el-button @click="dialogVisible = false">取消</el-button>
+                    <el-button type="primary" @click="handleSubmit">确定</el-button>
+                </div>
+            </el-dialog>
+
+            <!-- 高级搜索弹窗 -->
+            <el-dialog 
+                title="高级搜索" 
+                :visible.sync="advancedSearchDialogVisible" 
+                width="70%" 
+                :close-on-click-modal="false"
+                class="advanced-search-dialog">
+                <el-form :model="advancedSearchForm" label-width="100px" size="medium">
+                    <el-row :gutter="20">
+                        <el-col :span="12">
+                            <el-form-item label="关键词">
+                                <el-input 
+                                    v-model="advancedSearchForm.keyword"
+                                    placeholder="歌曲名/艺术家/专辑"
+                                    clearable>
+                                </el-input>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="音乐类型">
+                                <el-select 
+                                    v-model="advancedSearchForm.genre" 
+                                    placeholder="请选择音乐类型"
+                                    clearable
+                                    style="width: 100%">
+                                    <el-option label="流行" value="流行"></el-option>
+                                    <el-option label="摇滚" value="摇滚"></el-option>
+                                    <el-option label="民谣" value="民谣"></el-option>
+                                    <el-option label="电子" value="电子"></el-option>
+                                    <el-option label="古典" value="古典"></el-option>
+                                    <el-option label="爵士" value="爵士"></el-option>
+                                    <el-option label="说唱" value="说唱"></el-option>
+                                    <el-option label="中国风" value="中国风"></el-option>
+                                </el-select>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    
+                    <el-row :gutter="20">
+                        <el-col :span="8">
+                            <el-form-item label="起始年份">
+                                <el-input-number 
+                                    v-model="advancedSearchForm.year_from"
+                                    :min="1900"
+                                    :max="2030"
+                                    placeholder="如: 2000"
+                                    style="width: 100%">
+                                </el-input-number>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="8">
+                            <el-form-item label="结束年份">
+                                <el-input-number 
+                                    v-model="advancedSearchForm.year_to"
+                                    :min="1900"
+                                    :max="2030"
+                                    placeholder="如: 2024"
+                                    style="width: 100%">
+                                </el-input-number>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="8">
+                            <el-form-item label="结果数量">
+                                <el-input-number 
+                                    v-model="advancedSearchForm.limit"
+                                    :min="1"
+                                    :max="1000"
+                                    placeholder="限制结果数量"
+                                    style="width: 100%">
+                                </el-input-number>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    
+                    <!-- 搜索说明 -->
+                    <el-row>
+                        <el-col :span="24">
+                            <div class="search-tips">
+                                <div style="color: #606266; font-size: 14px;">
+                                    <i class="el-icon-info" style="color: #409eff; margin-right: 5px;"></i>
+                                    <strong style="color: #303133;">搜索说明</strong>
+                                    <ul>
+                                        <li>至少填写一个搜索条件</li>
+                                        <li>关键词支持歌曲名、艺术家名、专辑名的模糊匹配</li>
+                                        <li>搜索结果按播放量降序排列，热门歌曲优先显示</li>
+                                        <li>年份范围：留空表示不限制该条件</li>
+                                        <li>结果数量：用于限制返回的歌曲数量，提高查询效率</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </el-col>
+                    </el-row>
+                </el-form>
+                
+                <div slot="footer" class="dialog-footer">
+                    <el-button @click="clearAdvancedSearch" icon="el-icon-delete">清空</el-button>
+                    <el-button @click="advancedSearchDialogVisible = false" icon="el-icon-close">取消</el-button>
+                    <el-button 
+                        type="primary" 
+                        @click="handleAdvancedSearchSubmit"
+                        :loading="advancedSearchLoading"
+                        icon="el-icon-search">
+                        搜索
+                    </el-button>
+                </div>
+            </el-dialog>
+        </div>
+    </div>
+
+    <!-- 使用国内CDN -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/vue/2.6.14/vue.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/element-ui/2.15.13/index.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.3.4/axios.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html> 

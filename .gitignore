@@ -1,0 +1,45 @@
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Virtual environments and local config
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+env/
+ENV/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+temp/
+
+# JavaScript dependencies if added locally
+node_modules/
+
+# Local database dumps and optional large test data
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+data/large_data.sql
+
+# Tool/session local files
+.waylog/
