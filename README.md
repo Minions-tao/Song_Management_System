@@ -1,6 +1,6 @@
 # Song Management System
 
-这是一个数据库原理课程设计项目，用于实现歌曲、歌手、歌单等音乐数据的管理。项目后端使用 Flask 和 MySQL，前端使用 Vue 2、Element UI 和 Axios，并通过 CDN 引入前端依赖。
+本项目是一个歌曲数据管理系统，用于实现歌曲、歌手、歌单等音乐数据的管理。项目后端使用 Flask 和 MySQL，前端使用 Vue 2、Element UI 和 Axios，并通过 CDN 引入前端依赖。
 
 ## 功能简介
 
